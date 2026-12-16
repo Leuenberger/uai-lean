@@ -116,16 +116,16 @@ theorem aixiFinite_isOptimal {γ : ℝ} (hγ : 0 ≤ γ) (n : ℕ) (h : History 
               (aixiFinite U hU z env γ) n h :=
   bestPolicy_isOptimal hγ n h
 
-/-- **The environment AIXI reasons with dominates every candidate**, scaled by
-the complexity weight of that candidate's index.
+omit [Fintype A] [Nonempty A] [HasReward E] in
+/-- **The environment AIXI reasons with dominates every candidate** on whole
+histories, scaled by the complexity weight of that candidate's index.
 
 Restated here purely for discoverability -- a reader in `Agent/` should not have
 to know this lives in `UniversalPrior/`. -/
-theorem aixiFinite_dominates (x : Kolmogorov.BitString) (h : History A E)
-    (a : A) (e : E) :
-    Kolmogorov.complexityWeight (Kolmogorov.KP U x z) * (env x).probability h a e
-      ≤ (universalEnvironment U hU z env).probability h a e :=
-  complexityWeight_mul_le_universal U hU z env x h a e
+theorem aixiFinite_dominates (x : Kolmogorov.BitString) (h : History A E) :
+    Kolmogorov.complexityWeight (Kolmogorov.KP U x z) * (env x).historyProbability h
+      ≤ (universalEnvironment U hU z env).historyProbability h :=
+  complexityWeight_mul_historyProbability_le_universal U hU z env x h
 
 end ComplexityWeighted
 

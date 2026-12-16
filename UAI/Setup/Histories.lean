@@ -82,6 +82,22 @@ Since each list entry is one full action-percept exchange, the length of the
 history *is* the elapsed time. -/
 abbrev time (h : History A E) : ℕ := h.length
 
+/-- **Induction in the order things happened.** To prove a property of every
+history, prove it for the empty history and show that it survives one more
+action-percept exchange.
+
+`List`'s own induction peels entries off the *front*, i.e. the most distant
+past. Arguments about histories almost always want the opposite: extend by the
+newest exchange, which is how `extend` builds them. -/
+@[elab_as_elim]
+theorem induction_extend {motive : History A E → Prop} (h : History A E)
+    (nil : motive [])
+    (step : ∀ (h : History A E) (a : A) (e : E), motive h → motive (h.extend a e)) :
+    motive h := by
+  induction h using List.reverseRecOn with
+  | nil => exact nil
+  | append_singleton h x ih => exact step h x.1 x.2 ih
+
 end History
 
 end UAI

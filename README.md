@@ -38,8 +38,10 @@ A construction of AIXI in five steps, each building on the last:
 - **The Bellman fixed-point equation (unbounded horizon)** -
   `Optimality/InfiniteHorizon.lean`. This is the central theorem: it is what
   makes an infinite-horizon optimal policy definable at all.
-- **A weighted blend of environments is an environment** -
-  `UniversalPrior/Mixtures.lean`, with a domination bound.
+- **The Bayes mixture of environments is an environment** -
+  `UniversalPrior/Mixtures.lean`. It predicts with posterior weights, so a
+  candidate that predicted the history badly loses weight, and it dominates
+  every candidate on whole histories: `wᵢ · νᵢ(h) ≤ ξ(h)` for every `h`.
 - **The complexity-weighted universal environment** -
   `UniversalPrior/ComplexityWeights.lean`, built on genuine prefix Kolmogorov
   complexity via the Kraft inequality.
@@ -107,6 +109,7 @@ Each is documented at length in the file that realises it.
 | Bounded rewards as a **hypothesis**, not a type | `Setup/Rewards.lean` | Keeps theorems that do not need it general - and lets the linter reveal which those are |
 | Probabilities `ℝ≥0∞`, returns `ℝ` | `Returns/FiniteHorizon.lean` | `ℝ≥0∞` subtraction is truncated and would corrupt return comparisons; `ℝ` infinite sums need convergence conditions everywhere |
 | Mixture weights **abstract** | `UniversalPrior/Mixtures.lean` | Decouples the blend theorem from any complexity API; swapping weights touches one thin file |
+| Mixture defined on **whole histories**, conditioned by Bayes' rule | `UniversalPrior/Mixtures.lean` | Averaging one-step predictions with fixed prior weights also gives a valid environment, but it never updates on evidence, and its domination decays like `wᵗ` |
 
 ## Dependencies
 

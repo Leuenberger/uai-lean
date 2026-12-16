@@ -76,35 +76,37 @@ noncomputable def universalEnvironment (U : Kolmogorov.Map)
     (env : Kolmogorov.BitString → Environment A E) : Environment A E :=
   (complexityMixture U hU z env).combine
 
-@[simp] theorem universalEnvironment_probability (U : Kolmogorov.Map)
+/-- The one-step prediction of the universal environment: the candidates'
+predictions, averaged with their posterior weights after `h`. -/
+theorem universalEnvironment_probability (U : Kolmogorov.Map)
     (hU : Kolmogorov.IsPrefixDecompressor U) (z : Kolmogorov.BitString)
     (env : Kolmogorov.BitString → Environment A E) (h : History A E) (a : A)
     (e : E) :
     (universalEnvironment U hU z env).probability h a e
       = ∑' x : Kolmogorov.BitString,
-          Kolmogorov.complexityWeight (Kolmogorov.KP U x z)
-            * (env x).probability h a e :=
-  rfl
+          (complexityMixture U hU z env).posterior h x * (env x).probability h a e :=
+  (complexityMixture U hU z env).combine_probability_eq_posterior h a e
 
-/-- **Domination.** The universal environment dominates each candidate, scaled
-by `2^(-K(x))`.
+/-- **Domination.** The universal environment gives every history at least
+`2^(-K(x))` times the probability candidate `x` gives it.
 
 The scaling factor depends on the *complexity* of the index rather than its
 position: an environment with a short description is dominated with a large
 constant. -/
-theorem complexityWeight_mul_le_universal (U : Kolmogorov.Map)
-    (hU : Kolmogorov.IsPrefixDecompressor U) (z : Kolmogorov.BitString)
-    (env : Kolmogorov.BitString → Environment A E) (x : Kolmogorov.BitString)
-    (h : History A E) (a : A) (e : E) :
-    Kolmogorov.complexityWeight (Kolmogorov.KP U x z) * (env x).probability h a e
-      ≤ (universalEnvironment U hU z env).probability h a e :=
-  (complexityMixture U hU z env).weight_mul_le_combine x h a e
+theorem complexityWeight_mul_historyProbability_le_universal
+    (U : Kolmogorov.Map) (hU : Kolmogorov.IsPrefixDecompressor U)
+    (z : Kolmogorov.BitString) (env : Kolmogorov.BitString → Environment A E)
+    (x : Kolmogorov.BitString) (h : History A E) :
+    Kolmogorov.complexityWeight (Kolmogorov.KP U x z) * (env x).historyProbability h
+      ≤ (universalEnvironment U hU z env).historyProbability h :=
+  (complexityMixture U hU z env).weight_mul_historyProbability_le_combine x h
 
 /-- **Universality, with a complexity-derived constant.**
 
 For every candidate whose index has *some* program, there is a strictly positive
 constant -- determined by that index's complexity -- by which the universal
-environment dominates it, uniformly over all histories, actions and percepts.
+environment dominates it on whole histories, the same constant for every
+history however long.
 
 The hypothesis `K x z ≠ ⊤` is not bookkeeping: `complexityWeight ⊤ = 0`, so an
 index with no program receives zero weight and genuinely is not dominated. -/
@@ -113,13 +115,13 @@ theorem universalEnvironment_universal (U : Kolmogorov.Map)
     (env : Kolmogorov.BitString → Environment A E) (x : Kolmogorov.BitString)
     (hx : Kolmogorov.KP U x z ≠ ⊤) :
     ∃ c : ℝ≥0∞, 0 < c ∧ c ≠ ⊤ ∧
-      ∀ (h : History A E) (a : A) (e : E),
-        c * (env x).probability h a e
-          ≤ (universalEnvironment U hU z env).probability h a e :=
+      ∀ h : History A E,
+        c * (env x).historyProbability h
+          ≤ (universalEnvironment U hU z env).historyProbability h :=
   ⟨Kolmogorov.complexityWeight (Kolmogorov.KP U x z),
     (Kolmogorov.complexityWeight_pos_iff _).mpr hx,
     Kolmogorov.complexityWeight_ne_top _,
-    complexityWeight_mul_le_universal U hU z env x⟩
+    complexityWeight_mul_historyProbability_le_universal U hU z env x⟩
 
 /-- **Occam's razor, stated directly.** An index that is no more complex than
 another receives at least as much weight.

@@ -60,6 +60,7 @@ Rewards and returns, by contrast, are plain reals -- see
 
 import Mathlib.Data.ENNReal.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import UAI.Setup.Histories
 
 namespace UAI
@@ -123,6 +124,85 @@ noncomputable def deficiency (ν : Environment A E) (h : History A E) (a : A) :
     ℝ≥0∞ :=
   1 - ∑ e : E, ν.probability h a e
 
+/-! ### Probabilities of whole histories
+
+`probability` answers a one-step question: given the past and the current
+action, how likely is the next percept? Bayesian reasoning also needs a
+whole-history question: how likely is it that the world replied with exactly
+these percepts to exactly these actions?
+
+The answer is the **chain rule**: multiply the one-step probabilities along the
+history, each conditioned on everything before it. This is Hutter's
+`ν(e₁…eₜ ∥ a₁…aₜ)`. The actions contribute no factors -- they are chosen by the
+agent, not predicted by the environment.
+
+`UniversalPrior/Mixtures.lean` is where this matters: a Bayesian agent
+reweights each candidate world by how well it predicted the history so far, and
+"how well it predicted the history" is exactly this number. -/
+
+/-- The probability that, after history `p`, the world replies with the percepts
+recorded in `rest` to the actions recorded in `rest`.
+
+Walks `rest` from the front, multiplying in one conditional probability per
+exchange and extending the conditioning history as it goes. -/
+noncomputable def continuationProbability (ν : Environment A E) :
+    History A E → History A E → ℝ≥0∞
+  | _, [] => 1
+  | p, (a, e) :: rest =>
+      ν.probability p a e * ν.continuationProbability (p.extend a e) rest
+
+/-- **The probability of a whole history**: the product of the one-step
+probabilities along it. Hutter's `ν(e₁…eₜ ∥ a₁…aₜ)`. -/
+noncomputable def historyProbability (ν : Environment A E) (h : History A E) :
+    ℝ≥0∞ :=
+  ν.continuationProbability [] h
+
+/-- Before anything has happened, nothing has been predicted, so the empty
+history has probability one. -/
+@[simp] theorem historyProbability_nil (ν : Environment A E) :
+    ν.historyProbability [] = 1 := rfl
+
+theorem continuationProbability_append_single (ν : Environment A E) :
+    ∀ (p h : History A E) (a : A) (e : E),
+      ν.continuationProbability p (h ++ [(a, e)])
+        = ν.continuationProbability p h * ν.probability (p ++ h) a e
+  | p, [], a, e => by simp [continuationProbability]
+  | p, (a', e') :: rest, a, e => by
+      simp only [List.cons_append, continuationProbability]
+      rw [continuationProbability_append_single ν (p.extend a' e') rest a e]
+      simp [History.extend, mul_assoc]
+
+/-- **The chain rule, one step at a time.** The probability of a history extended
+by one exchange is the probability of the history times the one-step
+probability of the new percept. -/
+theorem historyProbability_extend (ν : Environment A E) (h : History A E)
+    (a : A) (e : E) :
+    ν.historyProbability (h.extend a e)
+      = ν.historyProbability h * ν.probability h a e := by
+  simpa [historyProbability, History.extend] using
+    ν.continuationProbability_append_single [] h a e
+
+theorem continuationProbability_le_one (ν : Environment A E) :
+    ∀ (p h : History A E), ν.continuationProbability p h ≤ 1
+  | _, [] => le_rfl
+  | p, (a, e) :: rest =>
+      mul_le_one' (ν.probability_le_one p a e)
+        (ν.continuationProbability_le_one (p.extend a e) rest)
+
+/-- A whole history is never more probable than certain. -/
+theorem historyProbability_le_one (ν : Environment A E) (h : History A E) :
+    ν.historyProbability h ≤ 1 :=
+  ν.continuationProbability_le_one [] h
+
+/-- **Whole-history probabilities form a semimeasure too.** The one-exchange
+extensions of a history (for a fixed action) together carry at most the
+history's own probability. The shortfall is the deficiency, as before. -/
+theorem sum_historyProbability_extend_le (ν : Environment A E)
+    (h : History A E) (a : A) :
+    ∑ e : E, ν.historyProbability (h.extend a e) ≤ ν.historyProbability h := by
+  simp only [historyProbability_extend, ← Finset.mul_sum]
+  exact mul_le_of_le_one_right zero_le (ν.totalProbabilityAtMostOne h a)
+
 /-- A deterministic environment: it replies to each history-action pair with one
 fixed percept, with certainty.
 
@@ -139,7 +219,7 @@ def deterministic [DecidableEq E] (f : History A E → A → E) :
       have := Finset.sum_eq_single_of_mem
         (f := fun e => if e = f h a then (1 : ℝ≥0∞) else 0)
         (f h a) (Finset.mem_univ _) (fun b _ hb => if_neg hb)
-      simpa using this
+      simp
     simp [heq]
 
 /-- The environment that loses *all* its probability mass: it never replies at

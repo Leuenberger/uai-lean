@@ -115,21 +115,22 @@ theorem bestReturnForever_aixi_le {γ : ℝ} (hb : RewardsInUnitInterval E)
       ≤ maxPossibleReturn γ :=
   bestReturnForever_le_maxPossible hb hγ hγ1 h
 
-/-- **The environment AIXI reasons with dominates every candidate**, scaled by
-the complexity weight of that candidate's index.
+omit [Fintype A] [Nonempty A] [HasReward E] in
+/-- **The environment AIXI reasons with dominates every candidate** on whole
+histories, scaled by the complexity weight of that candidate's index.
 
 Restated here for discoverability; the underlying fact is in
 `UniversalPrior/ComplexityWeights.lean`.
 
 Note carefully what this does *and does not* give: it bounds the shortfall in
-**one-step probabilities**. Turning that into a bound on **returns** -- which is
-what a genuine performance guarantee would require -- does not follow
-discussed in the Roadmap in `README.md`. -/
-theorem aixi_dominates (x : Kolmogorov.BitString) (h : History A E) (a : A)
-    (e : E) :
-    Kolmogorov.complexityWeight (Kolmogorov.KP U x z) * (env x).probability h a e
-      ≤ (universalEnvironment U hU z env).probability h a e :=
-  complexityWeight_mul_le_universal U hU z env x h a e
+the **probability of what actually happens**, with a constant fixed in advance.
+That is the starting point of the convergence theory of universal prediction.
+Turning it into a bound on **returns** -- which is what a genuine performance
+guarantee would require -- is a further step, not taken here. -/
+theorem aixi_dominates (x : Kolmogorov.BitString) (h : History A E) :
+    Kolmogorov.complexityWeight (Kolmogorov.KP U x z) * (env x).historyProbability h
+      ≤ (universalEnvironment U hU z env).historyProbability h :=
+  complexityWeight_mul_historyProbability_le_universal U hU z env x h
 
 end ComplexityWeighted
 

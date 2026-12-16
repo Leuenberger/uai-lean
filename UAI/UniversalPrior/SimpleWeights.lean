@@ -5,8 +5,9 @@
 
 Takes a list of candidate environments and blends them, weighting the `i`-th one
 by `2^-(i+1)`. Those weights are positive and sum to exactly one, so
-`Mixtures.lean` immediately gives a valid environment that dominates every
-candidate.
+`Mixtures.lean` immediately gives a valid environment -- a Bayes mixture that
+updates its weights on evidence -- that dominates every candidate on whole
+histories.
 
 ## Where this sits relative to the "real" universal prior
 
@@ -73,37 +74,42 @@ noncomputable def simpleUniversalEnvironment (env : ℕ → Environment A E) :
     Environment A E :=
   (simpleMixture env).combine
 
-@[simp] theorem simpleUniversalEnvironment_probability
+/-- The one-step prediction of the simple universal environment: the candidates'
+predictions, averaged with their posterior weights after `h`. -/
+theorem simpleUniversalEnvironment_probability
     (env : ℕ → Environment A E) (h : History A E) (a : A) (e : E) :
     (simpleUniversalEnvironment env).probability h a e
-      = ∑' i, Kolmogorov.dyadicWeight i * (env i).probability h a e := rfl
+      = ∑' i, (simpleMixture env).posterior h i * (env i).probability h a e :=
+  (simpleMixture env).combine_probability_eq_posterior h a e
 
-/-- **Domination.** The simple universal environment dominates every candidate,
-scaled by that candidate's positional weight. -/
-theorem weight_mul_le_simpleUniversal (env : ℕ → Environment A E) (i : ℕ)
-    (h : History A E) (a : A) (e : E) :
-    Kolmogorov.dyadicWeight i * (env i).probability h a e
-      ≤ (simpleUniversalEnvironment env).probability h a e :=
-  (simpleMixture env).weight_mul_le_combine i h a e
+/-- **Domination.** The simple universal environment gives every history at least
+`2^-(i+1)` times the probability the `i`-th candidate gives it. -/
+theorem weight_mul_historyProbability_le_simpleUniversal
+    (env : ℕ → Environment A E) (i : ℕ) (h : History A E) :
+    Kolmogorov.dyadicWeight i * (env i).historyProbability h
+      ≤ (simpleUniversalEnvironment env).historyProbability h :=
+  (simpleMixture env).weight_mul_historyProbability_le_combine i h
 
 /-- **Universality.** For *every* candidate there is a strictly positive, finite
-constant by which the blend dominates it -- uniformly over all histories,
-actions and percepts.
+constant by which the blend dominates it on whole histories -- the same constant
+for every history, however long.
 
 Note the absence of any hypothesis: unlike the complexity-weighted version,
 every index here qualifies. This is the one respect in which the simple version
 is more general.
 
-Why this matters: it says predictions made under the blend can be worse than
-predictions made under the truth by at most a factor fixed *in advance*,
-independent of how long the interaction runs. -/
+Why this matters: whatever the true world is among the candidates, the blend
+never assigns what actually happens much less probability than the truth does,
+by a factor fixed *in advance* and independent of how long the interaction
+runs. -/
 theorem simpleUniversalEnvironment_universal (env : ℕ → Environment A E)
     (i : ℕ) :
     ∃ c : ℝ≥0∞, 0 < c ∧ c ≠ ⊤ ∧
-      ∀ (h : History A E) (a : A) (e : E),
-        c * (env i).probability h a e
-          ≤ (simpleUniversalEnvironment env).probability h a e :=
+      ∀ h : History A E,
+        c * (env i).historyProbability h
+          ≤ (simpleUniversalEnvironment env).historyProbability h :=
   ⟨Kolmogorov.dyadicWeight i, Kolmogorov.dyadicWeight_pos i,
-    Kolmogorov.dyadicWeight_ne_top i, weight_mul_le_simpleUniversal env i⟩
+    Kolmogorov.dyadicWeight_ne_top i,
+    weight_mul_historyProbability_le_simpleUniversal env i⟩
 
 end UAI
