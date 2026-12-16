@@ -29,6 +29,7 @@ A construction of AIXI in five steps, each building on the last:
 | 3 | `Optimality/` | How well is it *possible* to do, and how? |
 | 4 | `UniversalPrior/` | How do you act without knowing which world you are in? |
 | 5 | `Agent/` | AIXI = Step 3's answer applied to Step 4's environment |
+| 6 | `Learning/` | Does the Bayes agent learn the value of what it does? |
 
 ## Main results
 
@@ -46,8 +47,16 @@ A construction of AIXI in five steps, each building on the last:
   `UniversalPrior/ComplexityWeights.lean`, built on genuine prefix Kolmogorov
   complexity via the Kraft inequality.
 - **AIXI, and that it is stationary** - `Agent/InfiniteHorizon.lean`.
+- **On-policy value convergence for Bayes (Leike 2016, Corollary 4.20)** -
+  `Learning/OnPolicyValueConvergence.lean`. If the true environment `μ` is a
+  measure in the class with positive prior weight, then for every policy `π`,
+  `V^π_ξ(h_t) − V^π_μ(h_t) → 0` almost surely along the history `π` generates in
+  `μ`. Stated at Leike's generality: stochastic policies, any summable discount
+  function, a class that may contain semimeasures. Includes instances for both
+  universal environments and the AIXI form `V*_ξ − V^{π*}_μ → 0` for any
+  `ξ`-optimal policy `π*`.
 
-## Two things worth knowing
+## Three things worth knowing
 
 **Infinite horizon without Banach.** The textbook route to a fixed-point value
 function needs a complete metric space and a contraction argument. We avoid it
@@ -59,6 +68,15 @@ fixed point then follows from a limit interchange rather than a contraction.
 optimality needs *no* assumptions about rewards or the discount, and soundness
 needs only `0 ≤ γ`. We discovered this because Lean's unused-variable linter
 flagged hypotheses we had assumed were necessary.
+
+**Merging without Blackwell–Dubins.** Leike derives Corollary 4.20 from the
+Blackwell–Dubins merging-of-opinions theorem, which is not in Mathlib. Here the
+value gap is bounded by the Hellinger affinity of the two predictions about the
+whole future, by Cauchy–Schwarz on finite sums. Dominance then makes the
+leftover discrepancy a nonnegative supermartingale with vanishing mean, and a
+finite maximal inequality gives almost-sure convergence. The bound never
+mentions the discount function, which is why every summable discount works,
+including ones like `1/k²` with no bounded effective horizon.
 
 ---
 
@@ -77,7 +95,17 @@ computable environments".
 **2. Optimality here is with respect to the universal environment.** Since that
 environment is what defines the agent, these results are close to true by
 construction. They do **not** establish that AIXI performs well against the true
-environment.
+environment. The one result about the true environment, on-policy value
+convergence, says AIXI's estimate of the value of *its own* behaviour becomes
+accurate. It says nothing about actions AIXI never takes, and does not imply
+AIXI acts optimally.
+
+**2b. The AIXI form of Corollary 4.20 assumes an optimal policy.** That a
+`ξ`-optimal policy exists for every summable discount (Lattimore & Hutter 2014)
+is not proved, and the `aixi` of `Agent/` (deterministic, geometric discount) is
+not yet shown to be optimal in the sense of `Learning/`. That needs the theorem
+that following `aixi` forever earns `bestReturnForever`, which is not proved
+either.
 
 **3. That stronger claim is known to fail.** Leike & Hutter, *Bad Universal
 Priors and Notions of Optimality* (COLT 2015), show adversarial choices of
@@ -110,6 +138,8 @@ Each is documented at length in the file that realises it.
 | Probabilities `ℝ≥0∞`, returns `ℝ` | `Returns/FiniteHorizon.lean` | `ℝ≥0∞` subtraction is truncated and would corrupt return comparisons; `ℝ` infinite sums need convergence conditions everywhere |
 | Mixture weights **abstract** | `UniversalPrior/Mixtures.lean` | Decouples the blend theorem from any complexity API; swapping weights touches one thin file |
 | Mixture defined on **whole histories**, conditioned by Bayes' rule | `UniversalPrior/Mixtures.lean` | Averaging one-step predictions with fixed prior weights also gives a valid environment, but it never updates on evidence, and its domination decays like `wᵗ` |
+| `Learning/` has its own **stochastic, history-only** policies and general discount functions | `Learning/HistoryDistribution.lean`, `Learning/Value.lean` | Matches Leike's setting exactly; the rest of the development keeps its deterministic, horizon-indexed policies and geometric discount |
+| Almost-sure results stated for **any** measure with the right cylinder probabilities | `Learning/Convergence.lean` | Separates the probability argument from the Ionescu-Tulcea construction in `Learning/TrajectoryMeasure.lean` |
 
 ## Dependencies
 

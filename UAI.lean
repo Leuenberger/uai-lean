@@ -14,6 +14,10 @@ Everything is `sorry`-free. See `README.md` for what is and is not claimed.
                         a policy     is it          knowing the
                         does)        possible       environment)
                                      to do)
+
+    UniversalPrior  →  Learning
+                       (the Bayes agent learns the value
+                        of its own behaviour; Leike, Cor. 4.20)
 -/
 
 import UAI.Setup
@@ -21,3 +25,4 @@ import UAI.Returns
 import UAI.Optimality
 import UAI.UniversalPrior
 import UAI.Agent
+import UAI.Learning
