@@ -1,5 +1,5 @@
 /-
-# Learning, step 6: on-policy value convergence for Bayes (Leike, Corollary 4.20)
+# Learning, step 7: on-policy value convergence for Bayes (Leike, Corollary 4.20)
 
 > For any environment μ ∈ M and any policy π,
 > V^π_ξ(æ<t) − V^π_μ(æ<t) → 0 as t → ∞, μ^π-almost surely.
@@ -30,9 +30,11 @@ to act optimally; Leike stresses both points right after his Theorem 4.19.
 
 For AIXI, the policy that is optimal for the mixture `ξ`, it says that the
 value AIXI expects converges to the value it actually achieves:
-`V*_ξ(æ<t) − V^{π*_ξ}_μ(æ<t) → 0` (`aixi_onPolicyValueConvergence`). The
-statement assumes such an optimal policy is given; that one exists for every
-summable discount (Lattimore and Hutter 2014, Thm. 10) is not proved here.
+`V*_ξ(æ<t) − V^{π*_ξ}_μ(æ<t) → 0`. `aixi_onPolicyValueConvergence` states this
+for any `ξ`-optimal policy; `optimalPolicy_onPolicyValueConvergence` and
+`universalAgent_onPolicyValueConvergence` state it for the concrete greedy agent
+of `Learning/OptimalPolicy.lean`, which is optimal for every summable discount.
+So the AIXI form holds unconditionally.
 
 ## How it is proved
 
@@ -53,6 +55,7 @@ proves for the Bayes mixture. A fixed-weight per-step blend would not satisfy it
 -/
 
 import UAI.Learning.TrajectoryMeasure
+import UAI.Learning.OptimalPolicy
 import UAI.UniversalPrior.ComplexityWeights
 import UAI.UniversalPrior.SimpleWeights
 
@@ -127,18 +130,6 @@ theorem simpleUniversal_onPolicyValueConvergence (hb : RewardsInUnitInterval E)
 
 /-! ### The AIXI form -/
 
-/-- The optimal value `V*_ν(h) = sup_π V^π_ν(h)` (Leike, Def. 4.10). -/
-noncomputable def optimalValue (γ : DiscountFunction) (ν : Environment A E)
-    (h : History A E) : ℝ :=
-  ⨆ π : StochasticPolicy A E, value γ ν π h
-
-/-- A policy is **optimal** in environment `ν` when it attains the optimal value
-after every history (Leike, Def. 4.12). AIXI is an optimal policy for the
-universal mixture. -/
-def IsOptimalPolicy (γ : DiscountFunction) (ν : Environment A E)
-    (π : StochasticPolicy A E) : Prop :=
-  ∀ h, value γ ν π h = optimalValue γ ν h
-
 /-- **AIXI learns the value of its own behaviour.** If `π` is optimal for the
 Bayes mixture `ξ`, then along the true history, the optimal value AIXI
 expects converges to the value it actually achieves in the true environment:
@@ -154,5 +145,34 @@ theorem aixi_onPolicyValueConvergence (hb : RewardsInUnitInterval E)
         - value γ (M.env i) π (pathPrefix ω t)) atTop (𝓝 0) := by
   filter_upwards [bayes_onPolicyValueConvergence hb γ M hw hμ π] with ω hω
   exact hω.congr fun t => by rw [hopt]
+
+/-- **The Bayes-optimal agent learns the value of its own behaviour**, with no
+assumption left over: the greedy policy for the Bayes mixture `ξ` is optimal
+(`isOptimalPolicy_optimalPolicy`), so along the true history the optimal value
+it expects converges to the value it actually achieves, almost surely. -/
+theorem optimalPolicy_onPolicyValueConvergence [Nonempty A] (hb : RewardsInUnitInterval E)
+    (γ : DiscountFunction) {ι : Type*} (M : WeightedMixture A E ι) {i : ι}
+    (hw : M.weight i ≠ 0) (hμ : (M.env i).IsMeasure) :
+    ∀ᵐ ω ∂trajectoryMeasure (M.env i) hμ (optimalPolicy γ M.combine), Tendsto
+      (fun t => optimalValue γ M.combine (pathPrefix ω t)
+        - value γ (M.env i) (optimalPolicy γ M.combine) (pathPrefix ω t)) atTop (𝓝 0) :=
+  aixi_onPolicyValueConvergence hb γ M hw hμ (isOptimalPolicy_optimalPolicy hb)
+
+/-- **AIXI learns the value of its own behaviour.** Here AIXI is the greedy
+optimal policy for the complexity-weighted universal environment, with any
+summable discount function. The true environment can be any measure in the
+enumeration whose index has finite complexity. -/
+theorem universalAgent_onPolicyValueConvergence [Nonempty A] (hb : RewardsInUnitInterval E)
+    (γ : DiscountFunction) (U : Kolmogorov.Map) (hU : Kolmogorov.IsPrefixDecompressor U)
+    (z : Kolmogorov.BitString) (env : Kolmogorov.BitString → Environment A E)
+    {x : Kolmogorov.BitString} (hx : Kolmogorov.KP U x z ≠ ⊤) (hμ : (env x).IsMeasure) :
+    ∀ᵐ ω ∂trajectoryMeasure (env x) hμ (optimalPolicy γ (universalEnvironment U hU z env)),
+      Tendsto (fun t => optimalValue γ (universalEnvironment U hU z env) (pathPrefix ω t)
+        - value γ (env x) (optimalPolicy γ (universalEnvironment U hU z env))
+            (pathPrefix ω t)) atTop (𝓝 0) := by
+  set ξ := universalEnvironment U hU z env
+  filter_upwards [universal_onPolicyValueConvergence hb γ U hU z env hx hμ
+    (optimalPolicy γ ξ)] with ω hω
+  exact hω.congr fun t => by rw [isOptimalPolicy_optimalPolicy hb]
 
 end UAI

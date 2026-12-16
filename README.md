@@ -53,8 +53,12 @@ A construction of AIXI in five steps, each building on the last:
   `V^π_ξ(h_t) − V^π_μ(h_t) → 0` almost surely along the history `π` generates in
   `μ`. Stated at Leike's generality: stochastic policies, any summable discount
   function, a class that may contain semimeasures. Includes instances for both
-  universal environments and the AIXI form `V*_ξ − V^{π*}_μ → 0` for any
-  `ξ`-optimal policy `π*`.
+  universal environments and the AIXI form `V*_ξ − V^{π*}_μ → 0`.
+- **Optimal policies exist, for every summable discount (Lattimore & Hutter
+  2014, Thm. 10)** - `Learning/OptimalPolicy.lean`. In every environment,
+  semimeasures included, the greedy policy attains the optimal value after
+  every history. This makes the AIXI form of Corollary 4.20 unconditional for
+  the greedy agent `optimalPolicy γ ξ`.
 
 ## Three things worth knowing
 
@@ -100,12 +104,12 @@ convergence, says AIXI's estimate of the value of *its own* behaviour becomes
 accurate. It says nothing about actions AIXI never takes, and does not imply
 AIXI acts optimally.
 
-**2b. The AIXI form of Corollary 4.20 assumes an optimal policy.** That a
-`ξ`-optimal policy exists for every summable discount (Lattimore & Hutter 2014)
-is not proved, and the `aixi` of `Agent/` (deterministic, geometric discount) is
-not yet shown to be optimal in the sense of `Learning/`. That needs the theorem
-that following `aixi` forever earns `bestReturnForever`, which is not proved
-either.
+**2b. `Learning/` has its own AIXI.** The AIXI form of Corollary 4.20 is proved
+for `optimalPolicy γ ξ`, the greedy optimal agent of `Learning/OptimalPolicy.lean`.
+The `aixi` of `Agent/` (deterministic, horizon-indexed, geometric discount) is
+not yet shown to coincide with it or to be optimal in the sense of `Learning/`.
+That needs the theorem that following `aixi` forever earns `bestReturnForever`,
+which is not proved.
 
 **3. That stronger claim is known to fail.** Leike & Hutter, *Bad Universal
 Priors and Notions of Optimality* (COLT 2015), show adversarial choices of

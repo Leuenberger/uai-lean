@@ -170,7 +170,8 @@ private theorem sum_stepWeight_eq (ν : Environment A E) (π : StochasticPolicy 
   rfl
 
 omit [Fintype E] in
-private theorem sum_policy_toReal (π : StochasticPolicy A E) (h : History A E) :
+/-- A policy's action probabilities, as reals, sum to one. -/
+theorem sum_policy_toReal (π : StochasticPolicy A E) (h : History A E) :
     ∑ a, (π.prob h a).toReal = 1 := by
   rw [← ENNReal.toReal_sum (fun a _ => π.prob_ne_top h a), π.sum_prob h,
     ENNReal.toReal_one]
